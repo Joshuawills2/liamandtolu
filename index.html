@@ -232,6 +232,26 @@ footer{text-align:center;color:var(--plum-2);font:600 13px var(--sans);margin:26
 .logo .amp .ch{color:var(--pink-500);font-style:italic;font-weight:600}
 .logo .tl2 .ch{color:hsl(338 88% calc(66% - var(--i)*1.8%))}
 
+/* ---------- live pill / setup / who / plans ---------- */
+.live i{width:9px;height:9px;border-radius:50%;background:#2FCB8B;box-shadow:0 0 0 3px rgba(47,203,139,.22)}
+.live.off i{background:#F5A524;box-shadow:0 0 0 3px rgba(245,165,36,.22)}
+.live.setup i{background:#E5484D;box-shadow:0 0 0 3px rgba(229,72,77,.2)}
+.live.sync i{animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.3}}
+.setup-note{background:#fff;border-radius:20px;padding:14px 16px;margin-top:14px;font-size:13.5px;color:var(--plum-2);box-shadow:inset 0 0 0 1.5px #FFD0E1}
+.setup-note b{color:var(--plum)}
+.who{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}
+.whobtn{border:0;border-radius:24px;padding:24px 10px;font:800 17px var(--sans);cursor:pointer;display:grid;gap:8px;justify-items:center;transition:transform .25s}
+.whobtn span{font-size:34px}
+.whobtn:active{transform:scale(.95)}
+.whobtn.liam{background:linear-gradient(160deg,#FFF3A8,#FFD23F);box-shadow:0 14px 26px -14px rgba(245,197,24,.9)}
+.whobtn.tolu{background:linear-gradient(160deg,#FFD6E5,#FF8FB8);box-shadow:0 14px 26px -14px rgba(240,80,138,.8)}
+.item.ro{cursor:default}
+.note{font-size:13.5px;color:var(--plum-2);margin:0}
+.acts{margin-left:auto;display:flex;gap:6px}
+.acts .btn{margin-left:0;padding:10px 13px}
+.slot small{display:block}
+
 /* ---------- reduced motion ---------- */
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
@@ -295,11 +315,10 @@ footer{text-align:center;color:var(--plum-2);font:600 13px var(--sans);margin:26
       <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
       <span>Liam <em>&amp;</em> Tolu</span>
     </div>
-    <button class="pill" type="button" data-act="sync" aria-label="Sync with each other">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v14"/></svg>
-      Sync
-    </button>
+    <button class="pill live sync" id="live" type="button" data-act="status" aria-label="Connection status"><i></i><span>Syncing</span></button>
   </header>
+
+  <div class="setup-note" id="setupNote" hidden><b>One last step:</b> in Vercel, open this project → <b>Storage</b> → <b>Create</b> → <b>Upstash Redis</b> (free) → connect it to this project → <b>Redeploy</b>. After that your phones share everything automatically.</div>
 
   <section class="card hero reveal" style="--n:1" id="hero"></section>
 
@@ -326,14 +345,9 @@ footer{text-align:center;color:var(--plum-2);font:600 13px var(--sans);margin:26
     <ul class="slots" id="slots"></ul>
   </section>
 
-  <section class="card how reveal" style="--n:6">
-    <h3>How to sync 💌</h3>
-    <ol>
-      <li>Each of you adds your own schedule <b>on your own phone</b>.</li>
-      <li>Tap <b>Sync</b> (top right) and send the link on WhatsApp.</li>
-      <li>Open her link — it merges instantly. She does the same back.</li>
-    </ol>
-    <p class="empty" style="margin-top:12px">No accounts, no sign-in. Everything stays on your devices.</p>
+  <section class="card reveal" style="--n:6" id="plansCard">
+    <h3>Our plans 💗</h3>
+    <ul class="slots" id="plans"></ul>
   </section>
 
   <details class="card settings reveal" style="--n:7">
@@ -352,8 +366,9 @@ footer{text-align:center;color:var(--plum-2);font:600 13px var(--sans);margin:26
     </select>
     <div class="row2">
       <button class="btn ghost" type="button" data-act="replay">Replay intro ✨</button>
-      <button class="btn danger" type="button" data-act="clear">Clear everything</button>
+      <button class="btn danger" type="button" data-act="clear">Clear my schedule</button>
     </div>
+    <p class="note" id="meNote" style="margin-top:16px"></p>
   </details>
 
   <footer>Made with 💗 for Tolu, by Liam</footer>
@@ -383,6 +398,16 @@ footer{text-align:center;color:var(--plum-2);font:600 13px var(--sans);margin:26
   </div>
 </div>
 
+<div class="sheet" id="whoSheet" role="dialog" aria-modal="true" aria-labelledby="whoTitle">
+  <div class="grip"></div>
+  <h3 id="whoTitle">Whose phone is this? 💗</h3>
+  <p class="sub">So we know which schedule is yours. You only pick once.</p>
+  <div class="who">
+    <button type="button" class="whobtn liam" data-act="iam" data-who="liam"><span>🍋</span>I'm Liam</button>
+    <button type="button" class="whobtn tolu" data-act="iam" data-who="tolu"><span>🌸</span>I'm Tolu</button>
+  </div>
+</div>
+
 <div class="sheet" id="planSheet" role="dialog" aria-modal="true" aria-labelledby="planTitle">
   <div class="grip"></div>
   <h3 id="planTitle">Plan our time 💗</h3>
@@ -405,7 +430,8 @@ footer{text-align:center;color:var(--plum-2);font:600 13px var(--sans);margin:26
     <option value="1440">1 day before</option>
   </select>
   <div style="margin-top:20px">
-    <button class="btn primary" type="button" id="pIcs">Add to my calendar</button>
+    <button class="btn primary" type="button" id="pSave">Save our plan 💗</button>
+    <button class="btn ghost" type="button" id="pIcs">Add to my phone calendar</button>
     <button class="btn ghost" type="button" id="pGoogle">Open in Google Calendar</button>
   </div>
 </div>
@@ -422,7 +448,7 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const NAMES = { liam: 'Liam', tolu: 'Tolu' };
 const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 const SHORT = DAYS.map(d => d.slice(0, 3));
-const KEY = 'liam-and-tolu:v1', WHO_KEY = 'liam-and-tolu:who';
+const KEY = 'liam-and-tolu:v2', ME_KEY = 'liam-and-tolu:me', OUT_KEY = 'liam-and-tolu:outbox';
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const pad = n => String(n).padStart(2, '0');
 const uid = () => Math.random().toString(36).slice(2, 8);
@@ -444,10 +470,19 @@ function toMin(str) { const m = /^(\d{1,2}):(\d{2})/.exec(str || ''); return m ?
 function toTime(m) { m = Math.max(0, Math.min(1439, m)); return pad(Math.floor(m / 60)) + ':' + pad(m % 60); }
 
 /* ============ state ============ */
-const blank = () => ({ liam: { t: 0, b: [] }, tolu: { t: 0, b: [] }, w: { s: 420, e: 1320, m: 30, t: 0 } });
+const blank = () => ({ liam: { t: 0, b: [] }, tolu: { t: 0, b: [] }, w: { s: 420, e: 1320, m: 30, t: 0 }, p: {} });
 const valid = x => x && Number.isInteger(x.d) && x.d >= 0 && x.d <= 6 && Number.isFinite(x.s) && Number.isFinite(x.e) && x.s >= 0 && x.e <= 1440 && x.e > x.s;
 const validW = w => w && Number.isFinite(+w.s) && Number.isFinite(+w.e) && +w.s >= 0 && +w.e <= 1440 && +w.e - +w.s >= 60 && Number.isFinite(+w.m) && +w.m >= 0 && +w.m <= 240;
-const toBlocks = arr => (Array.isArray(arr) ? arr : []).slice(0, 400).map(a => ({ id: uid(), d: +a[0], s: +a[1], e: +a[2], l: String(a[3] || 'Busy').slice(0, 40) })).filter(valid);
+const toBlocks = arr => (Array.isArray(arr) ? arr : (arr && typeof arr === 'object' ? Object.values(arr) : [])).slice(0, 400).filter(Boolean).map(a => ({ id: uid(), d: +a[0], s: +a[1], e: +a[2], l: String(a[3] || 'Busy').slice(0, 40) })).filter(valid);
+const cleanPlans = o => {
+  const r = {};
+  if (!o || typeof o !== 'object') return r;
+  for (const [id, p] of Object.entries(o).slice(0, 200)) {
+    if (!p || !/^\d{4}-\d{2}-\d{2}$/.test(p.date) || !Number.isFinite(+p.s) || !Number.isFinite(+p.e) || +p.s < 0 || +p.e > 1440 || +p.e <= +p.s) continue;
+    r[String(id).slice(0, 24)] = { title: String(p.title || 'Liam & Tolu time').slice(0, 60), date: p.date, s: +p.s, e: +p.e, where: String(p.where || '').slice(0, 80), by: (p.by === 'liam' || p.by === 'tolu') ? p.by : '', remind: +p.remind || 60, t: +p.t || 0 };
+  }
+  return r;
+};
 
 function load() {
   try {
@@ -459,6 +494,7 @@ function load() {
         s[k].b = (raw[k].b || []).filter(valid).map(x => ({ id: x.id || uid(), d: x.d, s: x.s, e: x.e, l: String(x.l || 'Busy').slice(0, 40) }));
       }
       if (validW(raw.w)) s.w = { s: +raw.w.s, e: +raw.w.e, m: +raw.w.m, t: +raw.w.t || 0 };
+      s.p = cleanPlans(raw.p);
       return s;
     }
   } catch (e) {}
@@ -469,8 +505,9 @@ function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e
 
 const todayIdx = () => (new Date().getDay() + 6) % 7;
 let selDay = todayIdx();
-let selWho = 'liam';
-try { const w = localStorage.getItem(WHO_KEY); if (w === 'tolu' || w === 'liam') selWho = w; } catch (e) {}
+let ME = null;
+try { const m = localStorage.getItem(ME_KEY); if (m === 'tolu' || m === 'liam') ME = m; } catch (e) {}
+let selWho = ME || 'liam';
 const ready = () => S.liam.b.length > 0 && S.tolu.b.length > 0;
 
 /* ============ the maths ============ */
@@ -515,19 +552,25 @@ function countUp(el, to, from) {
 function renderHero(A) {
   const el = $('#hero');
   const sp = `<svg class="spk s1" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 0c.6 6.4 5.6 11.4 12 12-6.4.6-11.4 5.6-12 12-.6-6.4-5.6-11.4-12-12C6.4 11.4 11.4 6.4 12 0z"/></svg><svg class="spk s2" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 0c.6 6.4 5.6 11.4 12 12-6.4.6-11.4 5.6-12 12-.6-6.4-5.6-11.4-12-12C6.4 11.4 11.4 6.4 12 0z"/></svg><svg class="spk s3" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 0c.6 6.4 5.6 11.4 12 12-6.4.6-11.4 5.6-12 12-.6-6.4-5.6-11.4-12-12C6.4 11.4 11.4 6.4 12 0z"/></svg>`;
+  const hello = `Hey ${ME ? NAMES[ME] : 'Tolu'} 💗`;
   if (!ready()) {
     const l = S.liam.b.length, t = S.tolu.b.length;
-    el.innerHTML = sp + `<p class="hello">Hey Tolu 💗</p><p class="eyebrow">Let's set it up</p>
+    const other = ME === 'tolu' ? 'liam' : 'tolu';
+    let line = '';
+    if (ME) line = !S[ME].b.length
+      ? `Add your own schedule below. It shows up on ${NAMES[other]}'s phone by itself 💛`
+      : `Waiting for ${NAMES[other]} to add ${other === 'tolu' ? 'hers' : 'his'} 💛`;
+    el.innerHTML = sp + `<p class="hello">${hello}</p><p class="eyebrow">Let's set it up</p>
       <h1>Two schedules,<em>one little fix.</em></h1>
       <div class="status">
         <span class="tag${l ? ' ok' : ''}">${l ? '✓' : '○'} Liam · ${l ? l + ' added' : 'waiting'}</span>
         <span class="tag${t ? ' ok' : ''}">${t ? '✓' : '○'} Tolu · ${t ? t + ' added' : 'waiting'}</span>
       </div>
-      ${(!l && !t) ? `<button class="btn ghost" type="button" data-act="example" style="margin-top:16px">Peek at an example week ✨</button>` : ''}`;
+      ${line ? `<p class="best">${line}</p>` : ''}`;
     lastTotal = 0;
     return;
   }
-  el.innerHTML = sp + `<p class="hello">Hey Tolu 💗</p><p class="eyebrow">This week, together</p>
+  el.innerHTML = sp + `<p class="hello">${hello}</p><p class="eyebrow">This week, together</p>
     <h1><span id="heroNum"></span><em>${A.total ? 'free, just for us' : 'hmm… no shared time yet'}</em></h1>
     ${A.best ? `<p class="best">Our longest window: <b>${DAYS[A.best.d]}, ${fmt(A.best.s)} – ${fmt(A.best.e)}</b> (${dur(A.best.e - A.best.s)})</p>
     <button class="btn primary" type="button" data-act="planBest">Plan it 💗</button>` : `<p class="best">Try shrinking a few things, or widen the day in Settings.</p>`}`;
@@ -577,16 +620,22 @@ function renderDay(A, play) {
 }
 
 function renderEditor() {
-  const who = selWho, d = selDay;
+  const who = selWho, d = selDay, mine = !ME || who === ME;
   const sg = $('#segm'); sg.dataset.who = who;
   $$('button', sg).forEach(b => b.classList.toggle('on', b.dataset.who === who));
-  $('#ask').innerHTML = who === 'tolu'
-    ? `Hey Tolu 💗 what's your <em>${DAYS[d]}</em> looking like?`
-    : `Liam, what's on your <em>${DAYS[d]}</em>?`;
+  $('#ask').innerHTML = !mine
+    ? `Here's ${NAMES[who]}'s <em>${DAYS[d]}</em> 👀`
+    : (who === 'tolu' ? `Hey Tolu 💗 what's your <em>${DAYS[d]}</em> looking like?` : `Liam, what's on your <em>${DAYS[d]}</em>?`);
   const list = S[who].b.filter(x => x.d === d).sort((a, b) => a.s - b.s);
   $('#items').innerHTML = list.length
-    ? list.map(x => `<li><button type="button" class="item ${who}" data-act="edit" data-id="${x.id}"><span class="bar"></span><span><b>${esc(x.l)}</b><small>${fmt(x.s)} – ${fmt(x.e)} · ${dur(x.e - x.s)}</small></span><span class="chev">›</span></button></li>`).join('')
-    : `<li class="empty">Nothing here yet. Add what you're up to and I'll find the gaps.</li>`;
+    ? list.map(x => {
+        const inner = `<span class="bar"></span><span><b>${esc(x.l)}</b><small>${fmt(x.s)} – ${fmt(x.e)} · ${dur(x.e - x.s)}</small></span>`;
+        return mine
+          ? `<li><button type="button" class="item ${who}" data-act="edit" data-id="${x.id}">${inner}<span class="chev">›</span></button></li>`
+          : `<li><div class="item ro ${who}">${inner}</div></li>`;
+      }).join('')
+    : `<li class="empty">${mine ? "Nothing here yet. Add what you're up to and I'll find the gaps." : `${NAMES[who]} hasn't added anything for ${DAYS[d]}.`}</li>`;
+  $('[data-act=add]').hidden = !mine;
 }
 
 function renderSlots(A) {
@@ -611,11 +660,30 @@ function renderSettings() {
   $('#sStart').value = toTime(S.w.s);
   $('#sEnd').value = toTime(S.w.e);
   $('#sMin').value = String(S.w.m);
+  $('#meNote').innerHTML = ME ? `This phone is <b>${NAMES[ME]}</b>'s · <button class="link" type="button" data-act="switch">Switch</button>` : '';
+}
+
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+function upcoming() {
+  const now = new Date(), today = ymd(now), nm = now.getHours() * 60 + now.getMinutes();
+  return Object.entries(S.p).map(([id, p]) => ({ id, ...p }))
+    .filter(p => p.date > today || (p.date === today && p.e > nm))
+    .sort((a, b) => a.date === b.date ? a.s - b.s : (a.date < b.date ? -1 : 1));
+}
+function niceDate(date) {
+  try { return new Date(date + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }); } catch (e) { return date; }
+}
+function renderPlans() {
+  const list = upcoming();
+  $('#plans').innerHTML = list.length
+    ? list.map(p => `<li class="slot"><div><b>${esc(p.title)}</b><small>${niceDate(p.date)} · ${fmt(p.s)} – ${fmt(p.e)}${p.where ? ' · ' + esc(p.where) : ''}${p.by ? ' · by ' + NAMES[p.by] : ''}</small></div>
+        <div class="acts"><button class="btn mini ghost" type="button" data-act="calPlan" data-id="${p.id}" aria-label="Add to calendar">🔔</button><button class="btn mini ghost" type="button" data-act="delPlan" data-id="${p.id}" aria-label="Remove plan">✕</button></div></li>`).join('')
+    : `<li class="empty">Nothing planned yet. Tap "Plan it" on a free window and it shows up here for both of us 💛</li>`;
 }
 
 function render(play) {
   const A = analyse();
-  renderHero(A); renderWeek(A); renderDay(A, play); renderEditor(); renderSlots(A); renderSettings();
+  renderHero(A); renderWeek(A); renderDay(A, play); renderEditor(); renderSlots(A); renderSettings(); renderPlans();
 }
 
 /* ============ toast / burst ============ */
@@ -660,6 +728,8 @@ function drawDayChips() {
   $('#fDays').innerHTML = SHORT.map((s, i) => `<button type="button" data-i="${i}" class="${addDays.has(i) ? 'on' : ''}">${s}</button>`).join('');
 }
 function openAdd(id) {
+  if (!ME) { askWho(); return; }
+  selWho = ME;
   editing = id ? S[selWho].b.find(x => x.id === id) : null;
   $('#addTitle').textContent = editing ? `Edit ${NAMES[selWho]}'s ${DAYS[editing.d]}` : `Add to ${NAMES[selWho]}'s week`;
   $('#fLabel').value = editing ? editing.l : '';
@@ -690,14 +760,14 @@ $('#saveBlock').addEventListener('click', e => {
     if (!addDays.size) { shake($('#addSheet')); toast('Pick at least one day'); return; }
     addDays.forEach(d => S[selWho].b.push({ id: uid(), d, s, e: en, l: label }));
   }
-  S[selWho].t = Date.now(); save(); closeSheets(); render(false);
+  touchMine(); closeSheets(); render(false);
   toast(editing ? 'Updated 💛' : 'Added 💗');
   burst(r.left + r.width / 2, r.top);
 });
 $('#delBlock').addEventListener('click', () => {
   if (!editing) return;
   S[selWho].b = S[selWho].b.filter(x => x.id !== editing.id);
-  S[selWho].t = Date.now(); save(); closeSheets(); render(false); toast('Removed');
+  touchMine(); closeSheets(); render(false); toast('Removed');
 });
 
 /* ---- plan + reminders ---- */
@@ -712,8 +782,9 @@ function openPlan(d, s, e) {
   planCtx = { d, s, e };
   $('#pTitle').value = 'Liam & Tolu time 💗';
   $('#pDate').value = nextDate(d, e);
-  $('#pFrom').value = toTime(s);
-  $('#pTo').value = toTime(Math.min(e, s + 180));
+  const start = (e - s > 240 && s < 600) ? 600 : s;
+  $('#pFrom').value = toTime(start);
+  $('#pTo').value = toTime(Math.min(e, start + 180));
   $('#pWhere').value = '';
   $('#planSub').textContent = `${DAYS[d]} · we're both free ${fmt(s)} – ${fmt(e)}`;
   openSheet('#planSheet');
@@ -726,22 +797,35 @@ function planData() {
 }
 const stamp = (date, min) => date.replace(/-/g, '') + 'T' + pad(Math.floor(min / 60)) + pad(min % 60) + '00';
 const icsEsc = s => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
-$('#pIcs').addEventListener('click', e => {
-  const p = planData(); if (!p) return;
+function downloadIcs(p) {
   const now = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
   const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Liam and Tolu//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT',
     `UID:${uid()}${uid()}@liam-and-tolu`, `DTSTAMP:${now}`, `DTSTART:${stamp(p.date, p.s)}`, `DTEND:${stamp(p.date, p.e)}`,
     `SUMMARY:${icsEsc(p.title)}`, p.where ? `LOCATION:${icsEsc(p.where)}` : null,
     'DESCRIPTION:Found on our little schedule site 💗',
-    'BEGIN:VALARM', `TRIGGER:-PT${p.remind}M`, 'ACTION:DISPLAY', 'DESCRIPTION:Time with my person soon 💗', 'END:VALARM',
+    'BEGIN:VALARM', `TRIGGER:-PT${p.remind || 60}M`, 'ACTION:DISPLAY', 'DESCRIPTION:Time with my person soon 💗', 'END:VALARM',
     'END:VEVENT', 'END:VCALENDAR'].filter(Boolean).join('\r\n');
   const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a'); a.href = url; a.download = 'liam-and-tolu.ics';
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+$('#pIcs').addEventListener('click', e => {
+  const p = planData(); if (!p) return;
+  downloadIcs(p);
   const r = e.currentTarget.getBoundingClientRect(); burst(r.left + r.width / 2, r.top);
   toast('Calendar event ready 💗');
+});
+$('#pSave').addEventListener('click', e => {
+  const p = planData(); if (!p) return;
+  if (!ME) { askWho(); return; }
+  const id = uid() + uid();
+  S.p[id] = { title: p.title, date: p.date, s: p.s, e: p.e, where: p.where, by: ME, remind: p.remind, t: Date.now() };
+  save(); queue('plans/' + id, S.p[id]);
+  const r = e.currentTarget.getBoundingClientRect();
+  closeSheets(); render(false); burst(r.left + r.width / 2, r.top);
+  toast(API ? `Saved. ${NAMES[ME === 'liam' ? 'tolu' : 'liam']} can see it now 💗` : 'Saved on this phone 💗');
 });
 $('#pGoogle').addEventListener('click', () => {
   const p = planData(); if (!p) return;
@@ -752,61 +836,94 @@ $('#pGoogle').addEventListener('click', () => {
   window.open('https://calendar.google.com/calendar/render?' + q.toString(), '_blank', 'noopener');
 });
 
-/* ============ sync (no backend, link-based) ============ */
-function pack() {
-  const p = k => ({ t: S[k].t, b: S[k].b.map(x => [x.d, x.s, x.e, x.l]) });
-  return { v: 1, liam: p('liam'), tolu: p('tolu'), w: { ...S.w } };
+/* ============ live sync (tiny /api/db function + Redis on Vercel) ============ */
+const API = /^https?:$/.test(location.protocol) ? '/api/db' : '';
+let outbox = [];
+try { outbox = JSON.parse(localStorage.getItem(OUT_KEY)) || []; } catch (e) {}
+const saveOut = () => { try { localStorage.setItem(OUT_KEY, JSON.stringify(outbox)); } catch (e) {} };
+let primed = false, pulling = false, flushing = false;
+const NET = { sync: 'Syncing', ok: 'Live', off: 'Offline', setup: 'Not connected' };
+let net = API ? 'sync' : 'setup';
+function setNet(s) {
+  net = s;
+  const note = $('#setupNote'); if (note) note.hidden = s !== 'setup';
+  const el = $('#live'); if (!el) return;
+  el.className = 'pill live ' + s; $('span', el).textContent = NET[s];
 }
-function enc(o) {
-  const bytes = new TextEncoder().encode(JSON.stringify(o)); let bin = '';
-  bytes.forEach(b => bin += String.fromCharCode(b));
-  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-}
-function dec(s) {
-  s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '=';
-  const bin = atob(s), bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  return JSON.parse(new TextDecoder().decode(bytes));
-}
-function mergeIn(inc) {
-  const changed = [];
-  for (const k of ['liam', 'tolu']) {
-    const r = inc && inc[k];
-    if (r && +r.t > S[k].t) { S[k] = { t: +r.t, b: toBlocks(r.b) }; changed.push(NAMES[k]); }
-  }
-  if (inc && inc.w && +inc.w.t > S.w.t && validW(inc.w)) { S.w = { s: +inc.w.s, e: +inc.w.e, m: +inc.w.m, t: +inc.w.t }; changed.push('our day'); }
-  if (changed.length) save();
-  return changed;
-}
-async function copyText(text) {
-  try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
+const dbUrl = path => API + (path ? '?p=' + encodeURIComponent(path) : '');
+async function req(path, method, body) {
+  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 9000);
   try {
-    const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
-    document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok;
-  } catch (e) { return false; }
+    const del = body === null;
+    const r = await fetch(dbUrl(path), {
+      method: del ? 'DELETE' : method, signal: ctl.signal, cache: 'no-store',
+      headers: (body === undefined || del) ? undefined : { 'Content-Type': 'application/json' },
+      body: (body === undefined || del) ? undefined : JSON.stringify(body)
+    });
+    if (!r.ok) { const er = new Error('HTTP ' + r.status); er.status = r.status; throw er; }
+    return await r.json();
+  } finally { clearTimeout(to); }
 }
-async function shareLink() {
-  const url = location.href.split('#')[0] + '#sync=' + enc(pack());
-  if (navigator.share) {
-    try { await navigator.share({ title: 'Liam & Tolu', text: 'Open this to sync our schedules 💗', url }); return; }
-    catch (e) { if (e && e.name === 'AbortError') return; }
-  }
-  toast((await copyText(url)) ? 'Link copied. Send it over 💌' : 'Could not copy the link, try again');
+function queue(path, body) {
+  if (!API) return;
+  outbox = outbox.filter(o => o.path !== path); outbox.push({ path, body }); saveOut(); flush();
 }
+async function flush() {
+  if (!API || flushing || !outbox.length) return;
+  flushing = true;
+  try {
+    while (outbox.length) { const o = outbox[0]; await req(o.path, 'PUT', o.body); outbox.shift(); saveOut(); }
+  } catch (e) { setNet(e && e.status === 503 ? 'setup' : 'off'); }
+  flushing = false;
+}
+const packOne = k => ({ t: S[k].t, b: S[k].b.map(x => [x.d, x.s, x.e, x.l]) });
+function touchMine() {
+  if (!ME) return;
+  S[ME].t = Date.now(); save(); queue(ME, packOne(ME));
+}
+async function pull(manual) {
+  if (!API || pulling) return;
+  pulling = true;
+  try {
+    await flush();
+    if (outbox.length) { if (!flushing && net !== 'setup') { setNet('off'); if (manual) toast("Can't reach the server right now 🙈"); } return; }
+    const data = (await req('', 'GET')) || {};
+    let changed = false; const notes = [];
+    for (const k of ['liam', 'tolu']) {
+      const r = data[k], rt = r ? (+r.t || 0) : 0;
+      if (k === ME) {
+        if (rt > S[k].t) { S[k] = { t: rt, b: toBlocks(r.b) }; changed = true; }
+        else if (S[k].t > rt) queue(k, packOne(k));
+      } else if (rt > S[k].t) {
+        S[k] = { t: rt, b: toBlocks(r.b) }; changed = true;
+        if (primed && S[k].b.length) notes.push(`${NAMES[k]} updated ${k === 'tolu' ? 'her' : 'his'} schedule 💗`);
+      }
+    }
+    const rw = data.w, wt = rw ? (+rw.t || 0) : 0;
+    if (rw && wt > S.w.t && validW(rw)) { S.w = { s: +rw.s, e: +rw.e, m: +rw.m, t: wt }; changed = true; }
+    else if (S.w.t > wt) queue('w', S.w);
 
-/* ============ example / clear ============ */
-function loadExample() {
-  const mk = (days, s, e, l) => days.map(d => [d, s, e, l]);
-  const L = [...mk([0, 1, 3], 480, 720, 'Lectures'), ...mk([0, 1, 2, 3, 4], 840, 1020, 'Freelance work'), ...mk([6], 480, 660, 'Church')];
-  const T = [...mk([0, 1, 2, 3, 4], 540, 1020, 'Work'), ...mk([1, 3], 1080, 1170, 'Gym'), ...mk([5], 600, 780, 'Errands'), ...mk([6], 480, 660, 'Church')];
-  const now = Date.now();
-  S.liam = { t: now, b: toBlocks(L) }; S.tolu = { t: now, b: toBlocks(T) };
-  save(); render(true); toast('Example loaded. Clear it in Settings ✨');
+    const rp = cleanPlans(data.plans);
+    for (const o of outbox) if (o.path.indexOf('plans/') === 0) { const id = o.path.slice(6); if (o.body === null) delete rp[id]; else rp[id] = o.body; }
+    const fresh = Object.keys(rp).filter(id => !S.p[id] && rp[id].by && rp[id].by !== ME);
+    if (JSON.stringify(rp) !== JSON.stringify(S.p)) { S.p = rp; changed = true; }
+    if (primed && fresh.length) notes.push(`${NAMES[rp[fresh[0]].by]} planned something 💗`);
+
+    if (changed) { save(); render(false); }
+    primed = true; setNet('ok');
+    if (notes.length) toast(notes[0]);
+    else if (manual) toast("You're up to date 💛");
+  } catch (e) {
+    if (e && e.status === 503) { setNet('setup'); if (manual) toast('Storage is not connected yet. See the note at the top ✨'); }
+    else { setNet('off'); if (manual) toast("Can't reach the server right now 🙈"); }
+  } finally { pulling = false; }
 }
 function clearAll() {
-  if (!confirm('Clear both schedules on this device?')) return;
-  const w = S.w; S = blank(); S.w = w; S.liam.t = S.tolu.t = Date.now(); save(); render(true); toast('All clear');
+  if (!ME) { askWho(); return; }
+  if (!confirm('Clear your schedule?')) return;
+  S[ME] = { t: S[ME].t, b: [] }; touchMine(); render(true); toast('All clear');
 }
+function askWho() { openSheet('#whoSheet'); }
 
 /* ============ events ============ */
 document.addEventListener('click', e => {
@@ -814,26 +931,36 @@ document.addEventListener('click', e => {
   if (day) { selDay = +day.dataset.day; render(true); return; }
   const t = e.target.closest('[data-act]'); if (!t) return;
   const a = t.dataset.act;
-  if (a === 'example') loadExample();
-  else if (a === 'planBest') { const { best } = analyse(); if (best) openPlan(best.d, best.s, best.e); }
+  if (a === 'planBest') { const { best } = analyse(); if (best) openPlan(best.d, best.s, best.e); }
   else if (a === 'plan') openPlan(+t.dataset.d, +t.dataset.s, +t.dataset.e);
   else if (a === 'add') openAdd();
   else if (a === 'edit') openAdd(t.dataset.id);
-  else if (a === 'sync') shareLink();
+  else if (a === 'status') { if (API) { setNet('sync'); pull(true); } else toast('Open the live link to sync, not the file on your phone ✨'); }
+  else if (a === 'iam') {
+    ME = t.dataset.who; selWho = ME;
+    try { localStorage.setItem(ME_KEY, ME); } catch (er) {}
+    closeSheets(); render(true); toast(`Hey ${NAMES[ME]} 💗`); pull();
+  }
+  else if (a === 'switch') openSheet('#whoSheet');
   else if (a === 'replay') { closeSheets(); window.scrollTo(0, 0); startIntro(); }
   else if (a === 'clear') clearAll();
+  else if (a === 'calPlan') { const p = S.p[t.dataset.id]; if (p) { downloadIcs(p); toast('Calendar event ready 💗'); } }
+  else if (a === 'delPlan') {
+    if (!confirm('Remove this plan for both of us?')) return;
+    delete S.p[t.dataset.id]; save(); queue('plans/' + t.dataset.id, null); render(false); toast('Removed');
+  }
 });
 $('#segm').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  selWho = b.dataset.who; try { localStorage.setItem(WHO_KEY, selWho); } catch (er) {}
+  selWho = b.dataset.who;
   renderEditor();
 });
-$('#scrim').addEventListener('click', () => closeSheets());
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeSheets(); if (introActive) endIntro(); } });
+$('#scrim').addEventListener('click', () => { if (ME) closeSheets(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (ME) closeSheets(); if (introActive) endIntro(); } });
 function applyWindow() {
   const s = toMin($('#sStart').value), e = toMin($('#sEnd').value), m = +$('#sMin').value;
   if (!(e - s >= 60)) { toast('Our day needs to be at least an hour long'); renderSettings(); return; }
-  S.w = { s, e, m, t: Date.now() }; save(); render(true);
+  S.w = { s, e, m, t: Date.now() }; save(); queue('w', S.w); render(true);
 }
 ['#sStart', '#sEnd', '#sMin'].forEach(id => $(id).addEventListener('change', applyWindow));
 
@@ -896,6 +1023,7 @@ function endIntro() {
   document.documentElement.classList.remove('lock');
   setTimeout(() => {
     intro.classList.add('gone');
+    if (!ME) askWho();
     if (pendingToast) { toast(pendingToast); pendingToast = null; }
   }, 1000);
 }
@@ -904,16 +1032,14 @@ intro.addEventListener('pointerdown', e => { if (e.target.closest('#skip')) retu
 
 /* ============ boot ============ */
 (function boot() {
-  const h = location.hash;
-  if (h.startsWith('#sync=')) {
-    try {
-      const ch = mergeIn(dec(h.slice(6)));
-      pendingToast = ch.length ? `Synced ${ch.join(' & ')} 💗` : "You're already up to date ✨";
-    } catch (e) { pendingToast = 'That link looks broken. Ask for a fresh one 🙈'; }
-    history.replaceState(null, '', location.pathname + location.search);
+  render(false); setNet(net); startIntro();
+  if (API) {
+    pull();
+    setInterval(() => { if (!document.hidden) pull(); }, 15000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(); });
+    addEventListener('focus', () => pull());
+    addEventListener('online', () => pull());
   }
-  render(false);
-  startIntro();
 })();
 
 })();
