@@ -51,6 +51,6 @@ module.exports = async (req, res) => {
     }
     return res.status(405).json({ error: 'method' });
   } catch (e) {
-    return res.status(500).json({ error: 'server' });
+    return res.status(500).json({ error: 'server', detail: String((e && e.message) || e).slice(0, 200), host: (() => { try { return new URL(URL_).host; } catch (x) { return 'bad-url'; } })() });
   }
 };
