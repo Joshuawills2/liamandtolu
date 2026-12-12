@@ -1,8 +1,11 @@
 // Tiny shared store for "Liam & Tolu". Runs on Vercel as /api/db.
 // Uses the Redis database you connect in Vercel -> Storage (Upstash).
 // No npm packages needed.
-const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
-const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+// Vercel may add a prefix to the variable names, so find them by their ending.
+const names = Object.keys(process.env);
+const find = re => { const k = names.find(n => re.test(n) && !/READ_ONLY/.test(n) && process.env[n]); return k ? process.env[k] : ''; };
+const URL_ = find(/(KV_REST_API_URL|REDIS_REST_URL|REST_API_URL)$/);
+const TOKEN = find(/(KV_REST_API_TOKEN|REDIS_REST_TOKEN|REST_API_TOKEN)$/);
 const KEY = 'liamtolu:v1';
 const PATH_OK = /^(liam|tolu|w|plans\/[a-z0-9]{1,24})$/;
 
@@ -19,7 +22,7 @@ async function redis(cmd) {
 
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
-  if (!URL_ || !TOKEN) return res.status(503).json({ error: 'storage not connected' });
+  if (!URL_ || !TOKEN) return res.status(503).json({ error: 'storage not connected', seen: names.filter(n => /KV|REDIS|UPSTASH|STORAGE/i.test(n)) });
   try {
     if (req.method === 'GET') {
       const arr = (await redis(['HGETALL', KEY])) || [];
